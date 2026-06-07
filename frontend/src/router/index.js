@@ -9,6 +9,7 @@ const MainLayout = () => import('@/components/layout/MainLayout.vue')
 const Login = () => import('@/views/Login.vue')
 const Register = () => import('@/views/Register.vue')
 const Dashboard = () => import('@/views/Dashboard.vue')
+const DirectorPro = () => import('@/views/DirectorPro.vue')
 const Projects = () => import('@/views/Projects.vue')
 const ProjectDetail = () => import('@/components/project/ProjectDetail.vue')
 // const GenerationQueue = () => import('@/views/GenerationQueue.vue')
@@ -23,7 +24,13 @@ const routes = [
   {
     path: '/',
     name: 'Home',
-    redirect: '/dashboard'
+    redirect: '/director-pro'
+  },
+  {
+    path: '/director-pro',
+    name: 'DirectorPro',
+    component: DirectorPro,
+    meta: { title: 'Project Adam Director Pro', publicPreview: true }
   },
   {
     path: '/login',

@@ -3,6 +3,11 @@ import { useAuthStore } from '@/stores/auth'
 export function setupAuthGuard(router) {
   // 全局前置守卫
   router.beforeEach(async (to, from, next) => {
+    if (to.meta.publicPreview) {
+      next()
+      return
+    }
+
     const authStore = useAuthStore()
 
     // 如果用户已登录但还没有获取用户信息，先获取
@@ -41,7 +46,7 @@ export function setupAuthGuard(router) {
   // 全局后置钩子
   router.afterEach((to, from) => {
     // 可以在这里添加页面访问日志、统计等
-    document.title = `${to.meta.title || 'AICG Platform'} - Content Distribution Platform`
+    document.title = to.meta.title || 'Project Adam Director Pro'
   })
 }
 
