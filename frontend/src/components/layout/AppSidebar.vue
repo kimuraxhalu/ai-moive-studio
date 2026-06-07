@@ -3,12 +3,12 @@
     <!-- Logo区域 -->
     <div class="sidebar-header">
       <div class="logo-container">
-        <div class="logo">
+        <router-link to="/director-pro" class="logo">
           <el-icon class="logo-icon">
             <VideoCamera />
           </el-icon>
-          <span v-show="!collapsed" class="logo-text">AICG</span>
-        </div>
+          <span v-show="!collapsed" class="logo-text">Adam Pro</span>
+        </router-link>
         <button
           v-show="!collapsed"
           @click="$emit('toggle')"
@@ -78,7 +78,6 @@ import {
   Fold,
   Expand,
   User,
-  House,
   Folder,
   Document,
   Promotion,
@@ -108,55 +107,49 @@ const user = computed(() => authStore.user)
 // 菜单项配置
 const menuItems = [
   {
-    title: '控制台',
-    path: '/dashboard',
-    icon: House,
-    badge: null
+    title: 'Director Pro',
+    path: '/director-pro',
+    icon: VideoCamera,
+    badge: 'Step 2'
   },
   {
-    title: '项目管理',
+    title: '項目管理',
     path: '/projects',
     icon: Folder,
     badge: null
   },
   {
-    title: '无限画布',
+    title: 'Story Canvas',
     path: '/canvas',
     icon: Share,
     badge: null
   },
   {
-    title: '视频生成',
+    title: 'Movie Studio',
     path: '/generation',
     icon: Document,
     badge: null
   },
   {
-    title: '背景音乐',
+    title: 'Audio / BGM',
     path: '/bgm-management',
     icon: Headset,
     badge: null
   },
   {
-    title: 'B站账号',
-    path: '/bilibili-accounts',
-    icon: User,
-    badge: null
-  },
-  {
-    title: '内容发布',
+    title: 'Export',
     path: '/publish',
     icon: Promotion,
     badge: null
   },
   {
-    title: 'API密钥',
+    title: 'API Keys',
     path: '/api-keys',
     icon: Key,
     badge: null
   },
   {
-    title: '系统设置',
+    title: 'Settings',
     path: '/settings',
     icon: Setting,
     badge: null
@@ -212,6 +205,7 @@ const isActive = (path) => {
   align-items: center;
   gap: var(--space-md);
   cursor: pointer;
+  text-decoration: none;
   transition: all var(--transition-base);
 }
 
