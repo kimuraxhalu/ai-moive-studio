@@ -2,7 +2,7 @@
 用户数据模型 - 严格按照原始设计规范实现
 """
 
-from sqlalchemy import Column, String, Boolean, Text, Index, DateTime
+from sqlalchemy import Column, String, Boolean, Text, Integer, BigInteger, Index, DateTime
 from sqlalchemy.orm import relationship
 
 from src.models.base import BaseModel
@@ -23,6 +23,13 @@ class User(BaseModel):
     is_active = Column(Boolean, default=True, nullable=False, comment="是否激活")
     is_verified = Column(Boolean, default=False, nullable=False, comment="是否已验证")
     last_login = Column(DateTime(timezone=True), nullable=True, comment="最后登录时间")
+
+    # 信用點系統
+    credit_balance = Column(Integer, nullable=False, default=0, comment="当前信用点余额")
+    total_credits_purchased = Column(BigInteger, nullable=False, default=0, comment="历史总充值额")
+    stripe_customer_id = Column(String(255), nullable=True, comment="Stripe Customer ID")
+    subscription_plan = Column(String(50), nullable=True, comment="当前订阅计划")
+    subscription_end = Column(DateTime(timezone=True), nullable=True, comment="订阅到期时间")
 
     # 设置和偏好
     preferences = Column(Text, nullable=True, comment="JSON格式存储偏好设置")

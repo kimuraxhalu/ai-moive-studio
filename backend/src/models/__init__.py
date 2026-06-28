@@ -15,9 +15,12 @@ from src.models.canvas import (
     CanvasRunStatus,
 )
 from src.models.chapter import Chapter, ChapterStatus
+from src.models.credit_transaction import CreditTransaction
 from src.models.paragraph import Paragraph, ParagraphAction
+from src.models.pricing_plan import PricingPlan
 from src.models.project import Project, ProjectStatus
 from src.models.publish_task import BilibiliAccount, PublishTask, PublishStatus, PublishPlatform
+from src.models.revenue_split import RevenueSplit
 from src.models.sentence import Sentence, SentenceStatus
 from src.models.user import User
 from src.models.movie import MovieCharacter, MovieScript, MovieScene, MovieShot, ScriptStatus
@@ -27,7 +30,10 @@ __all__ = [
     "Base",
     "BaseModel",
     "User",
-    "Project",
+        "CreditTransaction",
+        "PricingPlan",
+        "RevenueSplit",
+        "Project",
     "ProjectStatus",
     "Chapter",
     "ChapterStatus",

@@ -29,6 +29,7 @@ from src.models.canvas import (
 )
 from src.services.api_key import APIKeyService
 from src.services.base import BaseService
+from src.services.comfyui_adapter import ComfyUIAdapter
 from src.services.provider.factory import ProviderFactory
 from src.services.provider.vector_engine_provider import VectorEngineProvider
 from src.utils.storage import get_storage_client
@@ -794,6 +795,27 @@ class CanvasGenerationService(BaseService):
         try:
             await canvas_service.update_generation(generation, item, CanvasRunStatus.PROCESSING.value)
             request = generation.request_payload_json or {}
+            if self._is_local_comfyui_request(request):
+                image_asset = await self._process_comfyui_image_generation(request, str(generation.user_id))
+                await canvas_service.update_generation(
+                    generation,
+                    item,
+                    CanvasRunStatus.COMPLETED.value,
+                    result_payload={
+                        "execution_target": "local_comfyui",
+                        "comfyui_prompt_id": image_asset.get("comfyui_prompt_id"),
+                        "result_image_object_key": image_asset.get("object_key"),
+                    },
+                )
+                await self.commit()
+                return {
+                    "generation_id": generation_id,
+                    "status": CanvasRunStatus.COMPLETED.value,
+                    "execution_target": "local_comfyui",
+                    "comfyui_prompt_id": image_asset.get("comfyui_prompt_id"),
+                    "result_image_object_key": image_asset.get("object_key"),
+                }
+
             api_key = await self._resolve_api_key(str(generation.user_id), request, item)
             provider = self._build_provider(api_key)
             image_kwargs: Dict[str, Any] = {}
@@ -1130,12 +1152,12 @@ class CanvasGenerationService(BaseService):
             raise BusinessLogicError(f"{type_label}节点缺少 prompt")
 
         api_key_id = request.get("api_key_id") or item.generation_config_json.get("api_key_id")
-        if not api_key_id:
+        options = dict(item.content_json.get("options") or {})
+        options.update(request.get("options") or {})
+        if not api_key_id and not self._is_local_comfyui_options(options):
             raise BusinessLogicError("缺少 api_key_id")
 
         model = request.get("model") or item.generation_config_json.get("model")
-        options = dict(item.content_json.get("options") or {})
-        options.update(request.get("options") or {})
 
         resolved_mentions = self._sanitize_resolved_mentions_for_storage(resolved_mentions)
         normalized = {
@@ -1143,7 +1165,7 @@ class CanvasGenerationService(BaseService):
             "prompt_plain_text": prompt_plain_text,
             "prompt_tokens": prompt_tokens,
             "resolved_mentions": resolved_mentions,
-            "api_key_id": str(api_key_id),
+            "api_key_id": str(api_key_id) if api_key_id else None,
             "model": model,
             "options": options,
         }
@@ -1489,6 +1511,76 @@ class CanvasGenerationService(BaseService):
         if not item:
             raise NotFoundError("画布节点不存在", resource_id=str(generation.item_id), resource_type="canvas_item")
         return generation, item
+
+    def _is_local_comfyui_request(self, request: Dict[str, Any]) -> bool:
+        options = request.get("options") or {}
+        return self._is_local_comfyui_options(options)
+
+    def _is_local_comfyui_options(self, options: Dict[str, Any]) -> bool:
+        if not isinstance(options, dict):
+            return False
+        execution_target = str(
+            options.get("execution_target")
+            or options.get("compute_target")
+            or options.get("provider")
+            or ""
+        ).strip().lower()
+        return execution_target in {"local_comfyui", "comfyui", "i9_comfyui"}
+
+    async def _process_comfyui_image_generation(self, request: Dict[str, Any], user_id: str) -> Dict[str, Any]:
+        options = request.get("options") or {}
+        workflow = options.get("workflow") or options.get("comfyui_workflow")
+        if not isinstance(workflow, dict) or not workflow:
+            raise BusinessLogicError("ComfyUI 本機生成需要 options.workflow")
+
+        adapter = ComfyUIAdapter(
+            base_url=str(options.get("base_url") or options.get("comfyui_base_url") or "http://127.0.0.1:8188"),
+            timeout_seconds=float(options.get("request_timeout_seconds") or 60.0),
+            allow_remote=bool(options.get("allow_remote_comfyui")),
+        )
+        result = await adapter.generate_image(
+            prompt=request["prompt"],
+            workflow=workflow,
+            client_id=str(options.get("client_id") or f"fudomon-{uuid.uuid4()}"),
+            positive_prompt_node_ids=options.get("positive_prompt_node_ids") or options.get("prompt_node_ids"),
+            negative_prompt_node_ids=options.get("negative_prompt_node_ids"),
+            poll_interval_seconds=float(options.get("poll_interval_seconds") or 1.0),
+            timeout_seconds=float(options.get("timeout_seconds") or 1800.0),
+        )
+        first_image = result.images[0]
+        storage_client = await get_storage_client()
+        extension = self._extension_for_content_type(first_image.content_type, first_image.filename)
+        file_id = str(uuid.uuid4())
+        upload_file = UploadFile(filename=f"{file_id}.{extension}", file=io.BytesIO(first_image.data))
+        storage = await storage_client.upload_file(
+            user_id=user_id,
+            file=upload_file,
+            metadata={
+                "user_id": user_id,
+                "file_id": file_id,
+                "file_type": first_image.content_type,
+                "source": "local_comfyui",
+                "comfyui_prompt_id": result.prompt_id,
+            },
+        )
+        return {
+            "object_key": storage["object_key"],
+            "url": storage["url"],
+            "comfyui_prompt_id": result.prompt_id,
+        }
+
+    def _extension_for_content_type(self, content_type: str, filename: str = "") -> str:
+        normalized = str(content_type or "").lower()
+        if "webp" in normalized:
+            return "webp"
+        if "jpeg" in normalized or "jpg" in normalized:
+            return "jpg"
+        if "png" in normalized:
+            return "png"
+        suffix = str(filename or "").rsplit(".", 1)
+        if len(suffix) == 2 and suffix[1].lower() in {"png", "jpg", "jpeg", "webp"}:
+            return "jpg" if suffix[1].lower() == "jpeg" else suffix[1].lower()
+        return "png"
 
     async def _resolve_api_key(self, user_id: str, request: Dict[str, Any], item: CanvasItem) -> APIKey:
         api_key_id = request.get("api_key_id") or item.generation_config_json.get("api_key_id")
