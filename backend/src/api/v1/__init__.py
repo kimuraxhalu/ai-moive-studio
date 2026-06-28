@@ -37,6 +37,7 @@ from .video_tasks import router as video_tasks_router
 from .dashboard import router as dashboard_router
 from .bilibili import router as bilibili_router
 from .export import router as export_router
+from .payments import router as payments_router
 # 电影生成功能 - 拆分为4个模块
 from .movie_characters import router as movie_characters_router
 from .movie_scenes import router as movie_scenes_router
@@ -64,6 +65,7 @@ api_router.include_router(video_tasks_router, prefix="/video-tasks", tags=["视�
 api_router.include_router(dashboard_router, prefix="/dashboard", tags=["仪表盘"])
 api_router.include_router(bilibili_router, prefix="/bilibili", tags=["Bilibili发布"])
 api_router.include_router(export_router, prefix="/export", tags=["导出功能"])
+api_router.include_router(payments_router, prefix="", tags=["支付", "信用點", "定價", "分帳"])
 # 电影生成功能路由
 api_router.include_router(movie_characters_router, prefix="/movie", tags=["电影-角色管理"])
 api_router.include_router(movie_scenes_router, prefix="/movie", tags=["电影-场景管理"])

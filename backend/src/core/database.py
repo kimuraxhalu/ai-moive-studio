@@ -29,22 +29,23 @@ async def create_database_engine() -> AsyncEngine:
     logger.info("正在创建数据库引擎...")
 
     # 创建异步引擎
-    engine = create_async_engine(
-        settings.DATABASE_URL,
-        echo=settings.DEBUG,  # 开发环境下打印SQL
-        # 异步引擎使用不同的连接池配置
-        pool_size=20,
-        max_overflow=30,
-        pool_pre_ping=settings.DATABASE_POOL_PRE_PING,
-        pool_recycle=settings.DATABASE_POOL_RECYCLE,
-        # 连接参数
-        connect_args={
+    is_sqlite = "sqlite" in settings.DATABASE_URL
+    engine_kwargs = {
+        "echo": settings.DEBUG,
+    }
+    if not is_sqlite:
+        # PostgreSQL-specific connection pool settings
+        engine_kwargs["pool_size"] = 20
+        engine_kwargs["max_overflow"] = 30
+        engine_kwargs["pool_pre_ping"] = settings.DATABASE_POOL_PRE_PING
+        engine_kwargs["pool_recycle"] = settings.DATABASE_POOL_RECYCLE
+        engine_kwargs["connect_args"] = {
             "server_settings": {
                 "application_name": settings.APP_NAME,
                 "timezone": "UTC",
             },
-        },
-    )
+        }
+    engine = create_async_engine(settings.DATABASE_URL, **engine_kwargs)
 
     # 创建异步会话工厂
     AsyncSessionLocal = async_sessionmaker(

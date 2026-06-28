@@ -68,6 +68,7 @@
 
             <!-- 用户信息 -->
             <div class="user-section">
+              <CreditBalanceNav class="credit-nav-item" />
               <el-dropdown @command="handleUserAction" trigger="click">
                 <div class="user-info">
                   <el-avatar :size="36" :src="user?.avatar_url" class="user-avatar">
@@ -118,8 +119,9 @@ import { ref, computed, watch, inject } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage } from 'element-plus'
-import { User, Setting, SwitchButton, ArrowDown, House, Folder, Document, Share } from '@element-plus/icons-vue'
+import { User, Setting, SwitchButton, ArrowDown, House, Folder, Document, Share, Coin } from '@element-plus/icons-vue'
 import AppSidebar from './AppSidebar.vue'
+import CreditBalanceNav from '@/components/common/CreditBalanceNav.vue'
 
 const router = useRouter()
 const route = useRoute()

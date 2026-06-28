@@ -226,6 +226,19 @@ const routes = [
         component: Settings
       }
     ]
+  },
+  {
+    path: '/pricing',
+    name: 'Pricing',
+    component: MainLayout,
+    meta: { publicPreview: true },
+    children: [
+      {
+        path: '',
+        name: 'PricingPage',
+        component: () => import('@/views/PricingPage.vue')
+      }
+    ]
   }
 ]
 
